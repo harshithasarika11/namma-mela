@@ -1,0 +1,101 @@
+{
+  "entities": {
+    "Play": {
+      "title": "Play",
+      "description": "Information about the theatrical performance.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "posterUrl": { "type": "string" },
+        "duration": { "type": "string" },
+        "time": { "type": "string" },
+        "venue": { "type": "string" }
+      },
+      "required": ["id", "title", "posterUrl"]
+    },
+    "Actor": {
+      "title": "Actor",
+      "description": "A performer in the drama troupe.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "type": { "enum": ["lead", "comedian", "singer", "supporting"] }
+      },
+      "required": ["id", "name", "role", "photoUrl", "type"]
+    },
+    "Seat": {
+      "title": "Seat",
+      "description": "A seat in the theater for a specific play.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "row": { "type": "string" },
+        "number": { "type": "integer" },
+        "status": { "enum": ["available", "reserved", "sold"] },
+        "userId": { "type": "string" }
+      },
+      "required": ["id", "row", "number", "status"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "A fan feedback message on the wall.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "text": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "likes": { "type": "integer" }
+      },
+      "required": ["id", "userName", "text", "timestamp"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "A confirmed ticket booking record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "playId": { "type": "string" },
+        "playTitle": { "type": "string" },
+        "seats": { "type": "array", "items": { "type": "string" } },
+        "totalCount": { "type": "integer" },
+        "date": { "type": "string" },
+        "time": { "type": "string" },
+        "venue": { "type": "string" },
+        "bookingId": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "playId", "seats", "totalCount", "bookingId"]
+    }
+  },
+  "firestore": {
+    "/plays/{playId}": {
+      "schema": "Play",
+      "description": "Global list of plays."
+    },
+    "/plays/{playId}/cast/{actorId}": {
+      "schema": "Actor",
+      "description": "The cast of a specific play."
+    },
+    "/plays/{playId}/seats/{seatId}": {
+      "schema": "Seat",
+      "description": "Seat availability for a specific play."
+    },
+    "/plays/{playId}/comments/{commentId}": {
+      "schema": "Comment",
+      "description": "Fan comments for a specific play."
+    },
+    "/bookings/{bookingId}": {
+      "schema": "Booking",
+      "description": "User ticket bookings."
+    }
+  }
+}

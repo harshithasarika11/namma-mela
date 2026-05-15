@@ -1,0 +1,132 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper Functions
+    function isSignedIn() { return request.auth != null; }
+    function isVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    
+    // Bootstrapped Admin check
+    function isAdmin() { 
+      return isSignedIn() && (
+        request.auth.token.email == 'suryajai642@gmail.com' && request.auth.token.email_verified == true
+        // || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ---- Bookings Collection ----
+    match /bookings/{bookingId} {
+      allow read: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidBooking(incoming()) && isValidId(bookingId);
+      allow update, delete: if isAdmin();
+
+      function isValidBooking(data) {
+        return data.userId == request.auth.uid &&
+               data.userName is string &&
+               data.playId is string &&
+               data.playTitle is string &&
+               data.seats is list && data.seats.size() > 0 &&
+               data.totalCount is int && data.totalCount > 0 &&
+               data.date is string &&
+               data.time is string &&
+               data.venue is string &&
+               (data.posterUrl == null || data.posterUrl is string) &&
+               data.bookingId is string &&
+               data.timestamp == request.time;
+      }
+    }
+
+    // ---- Plays Collection ----
+    match /plays/{playId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin();
+      
+      function isValidPlay(data) {
+        return data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+               data.posterUrl is string && data.posterUrl.size() > 0;
+      }
+
+      // ---- Cast Sub-collection ----
+      match /cast/{actorId} {
+        allow read: if true;
+        allow write: if isAdmin() && isValidActor(incoming());
+        
+        function isValidActor(data) {
+          return data.name is string && data.name.size() > 0 &&
+                 data.role is string &&
+                 data.photoUrl is string &&
+                 data.type in ['lead', 'comedian', 'singer', 'supporting'];
+        }
+      }
+
+      // ---- Seats Sub-collection ----
+      match /seats/{seatId} {
+        allow read: if true;
+        
+        // Update: User can reserve or buy a seat
+        allow update: if (
+          isSignedIn() && 
+          isValidSeat(incoming()) && (
+            // Action: Buy directly (from available)
+            (existing().status == 'available' && 
+             incoming().status == 'sold' && 
+             incoming().userId == request.auth.uid &&
+             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'userId'])) ||
+
+            // Action: Reserve (intermediate state)
+            (existing().status == 'available' && 
+             incoming().status == 'reserved' && 
+             incoming().userId == request.auth.uid &&
+             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'userId'])) ||
+            
+            // Action: Buy from reserved (if they reserved it)
+            (existing().status == 'reserved' && 
+             existing().userId == request.auth.uid && 
+             incoming().status == 'sold' &&
+             incoming().userId == request.auth.uid &&
+             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'userId'])) ||
+
+            // Action: Cancel reservation (if they own it)
+            (existing().status == 'reserved' && 
+             existing().userId == request.auth.uid && 
+             incoming().status == 'available' &&
+             incoming().userId == null &&
+             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'userId'])) ||
+            
+            isAdmin()
+          )
+        );
+        
+        allow create, delete: if isAdmin();
+
+        function isValidSeat(data) {
+          return data.row is string && data.row.size() > 0 &&
+                 data.number is int &&
+                 data.status in ['available', 'reserved', 'sold'];
+        }
+      }
+
+      // ---- Comments Sub-collection ----
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if isSignedIn() && isValidComment(incoming());
+        allow delete: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+        
+        function isValidComment(data) {
+          return data.userName is string && data.userName.size() > 0 &&
+                 data.text is string && data.text.size() > 0 && data.text.size() <= 500 &&
+                 data.userId == request.auth.uid &&
+                 data.timestamp == request.time;
+        }
+      }
+    }
+  }
+}
