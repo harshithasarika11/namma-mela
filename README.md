@@ -1,20 +1,36 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# Namma-Mela 🎭
 
-# Run and deploy your AI Studio app
+## Overview
+Namma-Mela is an Android application designed to digitize rural drama (mela) experiences. It helps users view play details, check seat availability, and reserve seats easily.
 
-This contains everything you need to run your app locally.
+## Features
+- View "Play of the Day" (poster, name, duration)
+- Check available seats using a seat map
+- Reserve seats (simulated booking)
+- View cast details (actors, comedians, singers)
+- Leave feedback/comments after the show
 
-View your app in AI Studio: https://ai.studio/apps/c4f4811f-0986-47e6-aaaf-b86c0cb7dd7b
+## Tech Stack
+- Android (Java/Kotlin)
+- Room Database (for seat booking status)
+- Glide (for image loading)
 
-## Run Locally
+## How It Works
+1. Manager updates the play details and cast.
+2. Users open the app to view current show info.
+3. Users check seat availability.
+4. Users reserve seats.
+5. Users can leave feedback after the show.
 
-**Prerequisites:**  Node.js
+## Purpose
+- Support rural theater digitization
+- Improve accessibility of drama shows
+- Provide organized booking system
 
+## Future Enhancements
+- Real-time booking system
+- Online payments
+- Notifications for new shows
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Author
+Harshitha Sarika
